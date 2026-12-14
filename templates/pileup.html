@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<!--
+  igv.js 本地堆叠页模板 (离线自包含).
+  用法:
+    1) 把 igv.min.js 放到同目录(或改 src):
+       curl -sL https://cdn.jsdelivr.net/npm/igv@3.4.1/dist/igv.min.js -o igv.min.js
+    2) 替换下面 5 个占位符:
+       __REF_ID__   参考序列 @SQ SN (必须与 BAM 的 @SQ 名逐字一致)
+       __REF_NAME__ 显示名(任意可读文字)
+       __FASTA__    fasta 相对路径 (../design_linear_T7.fa)
+       __FAI__      fasta .fai 相对路径
+       __BAM__ / __BAI__  bam / bai 相对路径
+    3) 必须用【支持 HTTP Range(206)】的服务器打开 (见 scripts/serve_viewer.py)，
+       普通 python3 -m http.server 不支持 Range → igv 读 BAM 失败。
+       自包含的差异图 (gen_diff_html.py) 不受此限，可 file:// 双击。
+-->
+<html lang="zh"><head><meta charset="utf-8">
+<title>reads 堆叠</title>
+<style>
+  :root{--bg:#faf9f7;--card:#fff;--line:#e7e2da;--ink:#3a3a3a;--muted:#9a958e;--accent:#8fb8de;}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;}
+  .head{padding:16px 22px 8px;}
+  h1{font-size:18px;font-weight:600;margin:0 0 4px;}
+  .sub{color:var(--muted);font-size:13px;}
+  .bar{padding:8px 22px 18px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+  button{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:6px 12px;
+         font-size:13px;color:#5a564f;cursor:pointer;}
+  button:hover{border-color:var(--accent);color:var(--ink);}
+  #igv{background:#fff;border-top:1px solid var(--line);}
+  .note{font-size:12px;color:var(--muted);padding:8px 22px 30px;}
+</style></head>
+<body>
+  <div class="head">
+    <h1>reads 堆叠查看</h1>
+    <div class="sub">参考 = __REF_NAME__ ｜ 拖动/滚轮缩放</div>
+  </div>
+  <div class="bar">
+    <button onclick="igv.browser.search('1-1500')">跳到插入区 (1–1500)</button>
+    <button onclick="igv.browser.search('__REF_ID__')">看全长</button>
+  </div>
+  <div id="igv"></div>
+  <div class="note">数据: __BAM__（minimap2 比对）。此页需通过【带 Range 支持】的本地 HTTP 服务打开。</div>
+
+<script src="igv.min.js"></script>
+<script>
+const options = {
+  reference: {
+    id: "__REF_ID__",
+    name: "__REF_NAME__",
+    fastaURL: "__FASTA__",
+    indexURL: "__FAI__"
+  },
+  locus: "__REF_ID__:1-1500",
+  showNavigation: true,
+  showRuler: true,
+  tracks: [{
+    name: "reads vs 参考",
+    url: "__BAM__",
+    indexURL: "__BAI__",
+    type: "alignment",
+    format: "bam",
+    height: 480,
+    displayMode: "EXPANDED",
+    color: "#9ab8d8",
+    colorBy: "strand"
+  }]
+};
+igv.createBrowser(document.getElementById("igv"), options);
+</script>
+</body></html>
